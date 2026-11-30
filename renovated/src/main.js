@@ -701,6 +701,7 @@ function applyLightMode() {
 // level of a bedroom layer, 0..1: the Lights switch, the layer's own switch, and the room dimmer, which works the
 // pendant and the robe-top strip (the reading spots and the night light are on their own switches, at full)
 const bedLevel = layer => {
+  if (layer === 'vanity') return document.getElementById('sunOnly')?.checked ? 0 : 0.8;  // separate task-light preview
   if (layer === 'lGarden') return !document.getElementById('sunOnly')?.checked && lightsOn() && daylight < 0.55 ? 1 : 0;   // garden lights: night only, even if the house lights are switched on by day (client)
   if (layer.startsWith('hall') || /^[kl][A-Z]/.test(layer)) return !document.getElementById('sunOnly')?.checked && lightsOn() ? 1 : 0;   // hall, kitchen (k...), lounge (l...): on the house Lights
   if (document.getElementById('sunOnly')?.checked || !bedState[layer]) return 0;
@@ -1339,14 +1340,16 @@ document.querySelectorAll('[data-bscene]').forEach(b => b.addEventListener('clic
 }));
 // stand in a bedroom (Walk): front bedroom from the bay corner by the hall wall, facing the bed and the robe; bedroom 2
 // in the window corner beside the bed, facing the robe across the room (the view from the bed, standing); frontBed: beside the front bed's head, facing the wall the bed faces
-const BED_VIEWS = { frontBath: { x: 1.85, y: 19.12, tx: 0.3, ty: 20.75, pitch: -0.45 }, front: { x: 1.9, y: 3.6, tx: 4.69, ty: 7.6 }, frontBed: { x: 4.3, y: 6.95, tx: 1.58, ty: 5.0, pitch: 0.05 }, bed3: { x: 4.3, y: 11.9, tx: 1.8, ty: 14.6, pitch: 0.12 }, hallFront: { x: 0.7, y: 5.0, tx: 0.7, ty: 15, pitch: 0.12 }, hallBack: { x: 0.7, y: 14.6, tx: 0.7, ty: 4.6, pitch: 0.12 }, entryLight: { x: 0.7, y: 10.2, tx: 0.7, ty: 4.6, pitch: 0.3 }, frontPillow: { x: 4.3, y: 5.3, tx: 2.0, ty: 5.55, pitch: 0.85, eye: 0.85 }, frontSheer: { x: 2.3, y: 7.0, tx: 3.7, ty: 3.3, pitch: 0.12 }, bed2: { x: 4.4, y: 8.75, tx: 1.6, ty: 11.3, pitch: 0.15 }, desk2: { x: 2.0, y: 10.6, tx: 3.9, ty: 8.4, pitch: -0.35 }, kitchenEnd: { x: 3.9, y: 16.0, tx: 0.45, ty: 19.0, pitch: 0.12 } };
-document.querySelectorAll('[data-bview]').forEach(b => b.addEventListener('click', () => {
-  const v = BED_VIEWS[b.dataset.bview];
+const BED_VIEWS = { vanity: { x: 1.57, y: 5.95, tx: 1.80, ty: 7.55, pitch: 0.11, eye: 1.38 }, frontBath: { x: 1.85, y: 19.12, tx: 0.3, ty: 20.75, pitch: -0.45 }, front: { x: 1.9, y: 3.6, tx: 4.69, ty: 7.6 }, frontBed: { x: 4.3, y: 6.95, tx: 1.58, ty: 5.0, pitch: 0.05 }, bed3: { x: 4.3, y: 11.9, tx: 1.8, ty: 14.6, pitch: 0.12 }, hallFront: { x: 0.7, y: 5.0, tx: 0.7, ty: 15, pitch: 0.12 }, hallBack: { x: 0.7, y: 14.6, tx: 0.7, ty: 4.6, pitch: 0.12 }, entryLight: { x: 0.7, y: 10.2, tx: 0.7, ty: 4.6, pitch: 0.3 }, frontPillow: { x: 4.3, y: 5.3, tx: 2.0, ty: 5.55, pitch: 0.85, eye: 0.85 }, frontSheer: { x: 2.3, y: 7.0, tx: 3.7, ty: 3.3, pitch: 0.12 }, bed2: { x: 4.4, y: 8.75, tx: 1.6, ty: 11.3, pitch: 0.15 }, desk2: { x: 2.0, y: 10.6, tx: 3.9, ty: 8.4, pitch: -0.35 }, kitchenEnd: { x: 3.9, y: 16.0, tx: 0.45, ty: 19.0, pitch: 0.12 } };
+function openBedView(key) {
+  const v = BED_VIEWS[key];
+  if (!v) return;
   if (!walk.on) setWalk(true); else window.closeSheets?.();
   walk.eye = v.eye ?? 1.5;                                           // the pillow view sits up in bed
   const p = L(v.x, v.y, walk.eye); camera.position.x = p.x; camera.position.z = p.z;
   walk.yaw = walk.tYaw = Math.atan2(v.tx - v.x, -(v.ty - v.y)); walk.pitch = walk.tPitch = v.pitch ?? 0.12; walk.vel.set(0, 0, 0);
-}));
+}
+document.querySelectorAll('[data-bview]').forEach(b => b.addEventListener('click', () => openBedView(b.dataset.bview)));
 document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { lightsManual = null; setTime(b.dataset.time); }));
 // Secondary lights: a round button beside the bulb (and the K key), shown while a bedroom scheme with them is picked
 const secButton = document.createElement('button');
@@ -1428,6 +1431,7 @@ function saveView() {
     camera.position.set(...v.pos); controls.target.set(...v.target); controls.update();
   }
 }
+if (new URLSearchParams(location.search).get('view') === 'vanity') openBedView('vanity');
 setInterval(saveView, 500);
 addEventListener('pagehide', saveView);
 addEventListener('visibilitychange', () => { if (document.hidden) saveView(); });

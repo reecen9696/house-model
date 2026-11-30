@@ -5743,6 +5743,58 @@ export function buildHouse(spec) {
   box(int_, SH.x0, SH.x1, SH.y1 - 0.02, SH.y1, 0, shTop, robePaint());                                                              // back, at the wall
   const shHead = Math.min(2.6, shTop - 0.4);
   box(int_, SH.x0, SH.x1, SH.y0, SH.y1, shHead, shHead + 0.02, robePaint()); box(int_, SH.x0, SH.x1, SH.y0, SH.y0 + 0.04, shHead + 0.02, shTop, robePaint()); // head with a cupboard face above
+
+  // Proposed front-bedroom vanity. All dimensions are model geometry, not an installation drawing.
+  const vanity = new THREE.Group(); vanity.name = 'Front bedroom makeup recess'; int_.add(vanity);
+  const vx0 = SH.x0 + 0.02, vx1 = SH.x1 - 0.02, vx = (vx0 + vx1) / 2;
+  const vy = SH.y0, vBack = SH.y1 - 0.02, vShelf = 1.4;
+  // Existing-style scalloped fascia under the overhead cupboard, retained in front of the LED.
+  const fascia = new THREE.Shape(), half = (vx1 - vx0) / 2;
+  fascia.moveTo(-half, 0.004); fascia.lineTo(-half, -0.042);
+  for (let i = 0; i < 3; i++) {
+    const a = -half + i * 2 * half / 3, b = a + 2 * half / 3;
+    fascia.bezierCurveTo(a + (b-a)*0.27, -0.042, a + (b-a)*0.28, -0.012, (a+b)/2, -0.012);
+    fascia.bezierCurveTo(a + (b-a)*0.72, -0.012, a + (b-a)*0.73, -0.042, b, -0.042);
+  }
+  fascia.lineTo(half, 0.004); fascia.closePath();
+  const lip = new THREE.Mesh(new THREE.ExtrudeGeometry(fascia, { depth: 0.04, bevelEnabled: false }), robePaint());
+  lip.name = 'Scalloped white fascia'; lip.position.copy(L(vx, vy, shHead)); lip.castShadow = lip.receiveShadow = true; vanity.add(lip);
+  // One continuous, unframed mirror, ending above the panel that carries the outlet.
+  const glassBase = vShelf + 0.020, glassTop = shHead - 0.004;
+  const vanityGlass = new Reflector(new THREE.PlaneGeometry(vx1 - vx0 - 0.006, glassTop - glassBase), {
+    color: 0xd7dcdf, textureWidth: 384, textureHeight: 640, clipBias: 0.003
+  });
+  vanityGlass.name = 'Full-back vanity mirror'; vanityGlass.userData.reflector = true;
+  vanityGlass.position.copy(L(vx, vBack - 0.006, (glassBase + glassTop) / 2));
+  vanityGlass.rotation.y = Math.PI; vanity.add(vanityGlass);
+  // 16 x 16 mm V profile, centred 25 mm behind the fascia's inner edge. The lens faces down and into the room.
+  const p0 = vx0 + 0.014, p1 = vx1 - 0.014, ly = vy + 0.040 + 0.025;
+  const section = [[ly-0.008,shHead],[ly+0.008,shHead],[ly+0.008,shHead-0.016]];
+  const p = (x,i) => [x, ...section[i]];
+  for (const [a,b] of [[0,1],[1,2]]) poly(vanity,[p(p0,a),p(p1,a),p(p1,b),p(p0,b)],steelMat());
+  for (const x of [p0,p1]) poly(vanity,[p(x,0),p(x,1),p(x,2)],steelMat());
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xecefea, roughness: 0.71, emissive: 0xfff2dc, emissiveIntensity: 1.3 });
+  lensMat.userData.bedLamp = 'vanity'; lensMat.userData.glowK = 1.3;
+  const lens = poly(vanity,[p(p0,0),p(p1,0),p(p1,2),p(p0,2)],lensMat);
+  lens.name = '45° diffused LED, aimed out and down';
+  BL.lines.push({ room: 'Front bedroom', layer: 'vanity', mode: 0, x0: p0, x1: p1, y: ly - 0.001, z: shHead - 0.013, ay: -0.707, az: -0.707, lmPerM: 360 });
+  // Small switch and Australian outlet below the shelf, on the right cheek (viewed from the room).
+  const faceplate = new THREE.MeshStandardMaterial({ color: 0xeeeae4, roughness: 0.44 });
+  const holes = new THREE.MeshStandardMaterial({ color: 0x373a3d, roughness: 0.95 });
+  const hardware = new THREE.Group(); hardware.name = 'Shelf underside: switch and AU outlet'; vanity.add(hardware);
+  const cy = vy + 0.209, cz = vShelf - 0.096;
+  hardware.position.copy(L(vx1 - 0.002, cy, cz)); hardware.rotation.y = Math.PI / 2;
+  const fitting = (x,y,w,h,d,z,mat,a = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z); m.rotation.z = a; hardware.add(m); return m;
+  };
+  fitting(-0.073,0,0.045,0.066,0.007,0,faceplate).name = 'Light switch';
+  fitting(-0.073,0.002,0.016,0.024,0.004,0.005,robePaint(),-0.1);
+  fitting(0.008,0,0.092,0.058,0.007,0,faceplate).name = 'Australian switched power point';
+  fitting(0.037,0.003,0.013,0.020,0.004,0.005,robePaint(),-0.1);
+  for (const [x,y,a] of [[-0.012,0.008,-0.48],[0.008,0.008,0.48],[-0.002,-0.010,0]])
+    fitting(x,y,0.0028,0.009,0.001,0.004,holes,a);
+
   box(int_, SH.x0, SH.x1, SH.y0, SH.y1, shTop - 0.02, shTop, robePaint());                                                          // top
   // solid base like the robe beside it: a closed cupboard from the floor to the first shelf, its door flush with the
   // robe doors (same panel, same 50 above the floor), so the run reads as one piece of joinery
@@ -5750,7 +5802,8 @@ export function buildHouse(spec) {
   box(int_, SH.x0 + 0.02, SH.x1 - 0.02, SH.y0, SH.y1 - 0.02, ROBE_KICK, shBase, robePaint());
   box(int_, SH.x0 + 0.02, SH.x1 - 0.02, SH.y0 + 0.04, SH.y1 - 0.02, 0, ROBE_KICK, robePaint());          // plinth, set back like the robe
   robeDoor(int_, SH.x0 + 0.0015, SH.x1 - 0.0015, SH.y0, ROBE_KICK, shBase); robeKnob(int_, SH.x0 + 0.05, SH.y0, shBase - 0.08);
-  for (const z of SH.levels.filter(z => z < shHead - 0.1 && z > shBase + 0.1)) box(int_, SH.x0 + 0.02, SH.x1 - 0.02, SH.y0 + 0.05, SH.y1 - 0.02, z, z + 0.025, M.glass);        // glass shelves
+  for (const z of SH.levels.filter(z => z < vShelf - 0.05 && z > shBase + 0.1)) box(int_, vx0, vx1, SH.y0 + 0.05, vBack, z, z + 0.025, M.glass);
+  box(vanity, vx0, vx1, SH.y0 + 0.05, vBack, vShelf - 0.005, vShelf + 0.020, robePaint()).name = 'Vanity mirror shelf';        // glass shelves
   // living room console gas heater
   // ceiling roses and light fittings
   for (const cr of F.ceiling_roses) {
