@@ -74,8 +74,8 @@ for (const side of [8.16,9.84]) {
 }
 studyDesk(root, { ...study, monitors: null });
 const top=.728;
-const base=P(study.north.x_end+.24,study.y0+study.depth_north-.072,1.10);
-block(2.56,8.613,top+.009,.105,.087,.018,steel,.006);
+const base=P(study.north.x_end+.24,study.y0+study.depth_north-.045,1.10);
+block(2.56,8.64,top+.009,.105,.087,.018,steel,.006);
 const post = mesh(new T.CylinderGeometry(.022,.024,base.y-top,32),steel);
 post.position.copy(base).setY((top+base.y)/2);
 function makeFace(isGame) {
@@ -110,7 +110,7 @@ block(3.77,8.24,top+.013,.20,.15,.026,steel,.009);
 block(3.77,8.24,.93,.042,.042,.36,steel,.008);
 block(3.46,8.54,top+.012,.43,.125,.022,steel,.008);
 block(3.13,8.55,top+.015,.061,.099,.028,steel,.013);
-const armLen=.44;
+const armLen=.49;
 const rods=[0,1].map(()=>mesh(new RoundedBoxGeometry(.050,1,.037,3,.011),steel));
 const hubs=[0,1,2].map(()=>mesh(new T.CylinderGeometry(.035,.035,.054,28),joints));
 const vaxis=new T.Vector3(0,1,0);
@@ -125,7 +125,7 @@ function arm(t){
   target.z+=.20*Math.sin(Math.PI*t);
   const dx=target.x-base.x, dz=target.z-base.z, length=Math.hypot(dx,dz);
   const elbowHeight=Math.sqrt(Math.max(0,armLen**2-(length/2)**2));
-  const elbow=new T.Vector3((base.x+target.x)/2+dz/length*elbowHeight,base.y,(base.z+target.z)/2-dx/length*elbowHeight);
+  const elbow=new T.Vector3((base.x+target.x)/2-dz/length*elbowHeight,base.y,(base.z+target.z)/2+dx/length*elbowHeight);
   for(const [i,a,b] of [[0,base,elbow],[1,elbow,target]]){
     const dir=b.clone().sub(a);rods[i].position.copy(a).addScaledVector(dir,.5);
     rods[i].scale.y=dir.length();rods[i].quaternion.setFromUnitVectors(vaxis,dir.normalize());
