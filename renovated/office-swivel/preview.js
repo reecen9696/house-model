@@ -4,11 +4,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { studyDesk } from '../../src/study-desk.js';
 
 const by = id => document.getElementById(id);
-const raw = await fetch('../spec.json');
+const raw = await fetch('../spec.json?v=study-v6');
 if (!raw.ok) throw new Error('Room dimensions unavailable');
 const spec = await raw.json();
 const room = spec.rooms.find(r => r.name === 'Bedroom 2');
-const study = spec.fixtures.study_designs.items.v5;
+const study = spec.fixtures.study_designs.items.v6;
+const robe = spec.fixtures.robe_bed2;
 const stage = by('stage');
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(38, 1, 0.025, 35);
@@ -70,12 +71,22 @@ for (const side of [8.16,9.84]) {
   for(let i=0;i<a.count;i++) a.setZ(i,.04*Math.sin(a.getX(i)*120));
   a.needsUpdate=true; panel.computeVertexNormals();
   const curtain = mesh(panel,cloth); curtain.rotation.y=Math.PI/2;
-  curtain.position.copy(P(4.49,side,1.12));
+  curtain.position.copy(P(room.x1-.24,side,1.12));
 }
 studyDesk(root, { ...study, monitors: null });
+// The far robe is a cutaway aid: show its footprint, and expose the leaf closest to the desk on demand.
+const robeTone=new T.MeshStandardMaterial({color:0xd6cdc0,roughness:.74});
+block((robe.x0+robe.x1)/2,(robe.y0+robe.y1)/2,.105,robe.x1-robe.x0,robe.y1-robe.y0,.21,robeTone,.015);
+const doorW=(robe.x1-robe.x0)/5-.003, hinge=P(robe.x1-.0015,robe.y0-.018,0);
+const door=new T.Group();root.add(door);door.position.copy(hinge);door.visible=false;
+const leaf=mesh(new RoundedBoxGeometry(doorW,1.82,.026,3,.007),robeTone,door);
+leaf.position.set(doorW/2,.99,0);
+const handle=mesh(new T.SphereGeometry(.017,20,14),joints,door);handle.position.set(doorW-.05,1.10,-.029);
+const refPts=Array.from({length:36},(_,i)=>{const a=1.75*i/35;return P(robe.x1-.0015-doorW*Math.cos(a),robe.y0-.018-doorW*Math.sin(a),.008);});
+const arc=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(refPts),40,.003,6,false),new T.MeshBasicMaterial({color:0xc26b35}));root.add(arc);arc.visible=false;
 const top=.728;
-const base=P(study.north.x_end+.24,study.y0+study.depth_north-.045,1.10);
-block(2.56,8.64,top+.009,.105,.087,.018,steel,.006);
+const base=P(study.north.x_end+.27,study.y0+.49,1.01);
+block(study.north.x_end+.27,study.y0+.49,top+.009,.105,.087,.018,steel,.006);
 const post = mesh(new T.CylinderGeometry(.022,.024,base.y-top,32),steel);
 post.position.copy(base).setY((top+base.y)/2);
 function makeFace(isGame) {
@@ -110,40 +121,46 @@ block(3.77,8.24,top+.013,.20,.15,.026,steel,.009);
 block(3.77,8.24,.93,.042,.042,.36,steel,.008);
 block(3.46,8.54,top+.012,.43,.125,.022,steel,.008);
 block(3.13,8.55,top+.015,.061,.099,.028,steel,.013);
-const armLen=.49;
-const rods=[0,1].map(()=>mesh(new RoundedBoxGeometry(.050,1,.037,3,.011),steel));
-const hubs=[0,1,2].map(()=>mesh(new T.CylinderGeometry(.035,.035,.054,28),joints));
+const rods=[.042,.031].map((width)=>mesh(new RoundedBoxGeometry(width,1,width*.77,3,.009),steel));
+const hubs=[0,1,2].map(()=>mesh(new T.CylinderGeometry(.023,.023,.044,28),joints));
+const spacer=mesh(new RoundedBoxGeometry(.074,.068,.045,3,.005),joints);
 const vaxis=new T.Vector3(0,1,0);
-const reaches={desk:P(3.13,8.28,1.10),couch:P(1.855,9.05,1.10)};
-const gaze={desk:P(3.45,9.05,1.18),couch:P(1.855,8.39,.80)};
-const eyes={desk:[3.45,9.13,1.19],couch:[1.855,8.36,.81]};
+const reaches={desk:P(3.14,8.35,1.11),couch:P(2.24,9.05,1.04)};
+const gaze={desk:P(3.45,9.05,1.18),couch:P(1.86,8.38,.81)};
+const eyes={desk:[3.45,9.13,1.19],couch:[1.86,8.38,.81]};
 const small=()=>stage.clientWidth<600;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='desk', angle='room', t=0, transition=null, cameraTransition=null;
 function arm(t){
   const target=reaches.desk.clone().lerp(reaches.couch,t);
-  target.z+=.20*Math.sin(Math.PI*t);
+  target.z+=.07*Math.sin(Math.PI*t);
   const dx=target.x-base.x, dz=target.z-base.z, length=Math.hypot(dx,dz);
-  const elbowHeight=Math.sqrt(Math.max(0,armLen**2-(length/2)**2));
-  const elbow=new T.Vector3((base.x+target.x)/2-dz/length*elbowHeight,base.y,(base.z+target.z)/2+dx/length*elbowHeight);
-  for(const [i,a,b] of [[0,base,elbow],[1,elbow,target]]){
-    const dir=b.clone().sub(a);rods[i].position.copy(a).addScaledVector(dir,.5);
+  const a=.32,b=.36;
+  const along=(a*a-b*b+length*length)/(2*length);
+  const side=Math.sqrt(Math.max(0,a*a-along*along));
+  const elbow=new T.Vector3(base.x+(dx*along-dz*side)/length,1.065,base.z+(dz*along+dx*side)/length);
+  for(const [i,p,q] of [[0,base,elbow],[1,elbow,target]]){
+    const dir=q.clone().sub(p);rods[i].position.copy(p).addScaledVector(dir,.5);
     rods[i].scale.y=dir.length();rods[i].quaternion.setFromUnitVectors(vaxis,dir.normalize());
   }
   [base,elbow,target].forEach((p,i)=>hubs[i].position.copy(p));
-  moving.o.position.copy(target);
-  const dx0=gaze.desk.x-reaches.desk.x, dz0=gaze.desk.z-reaches.desk.z;
-  const yaw0=Math.atan2(dx0,dz0), yaw1=-Math.PI;
-  moving.o.rotation.set(.42*t,yaw0+(yaw1-yaw0)*t,0,'YXZ');
-  moving.o.position.add(new T.Vector3(0,0,.041).applyQuaternion(moving.o.quaternion));
+  const yawDesk=Math.atan2(gaze.desk.x-reaches.desk.x,gaze.desk.z-reaches.desk.z);
+  const yawCouch=Math.atan2(gaze.couch.x-reaches.couch.x,gaze.couch.z-reaches.couch.z);
+  const swivel=T.MathUtils.euclideanModulo(yawCouch-yawDesk+Math.PI,Math.PI*2)-Math.PI;
+  moving.o.rotation.set(-.055+.34*t,yawDesk+swivel*t,0,'YXZ');
+  spacer.quaternion.copy(moving.o.quaternion);
+  spacer.position.copy(target).add(new T.Vector3(0,0,.019).applyQuaternion(spacer.quaternion));
+  moving.o.position.copy(target).add(new T.Vector3(0,0,.061).applyQuaternion(moving.o.quaternion));
   moving.mat.map=t>.55?gameTex:workTex;
 }
 function view(hard=false){
-  const seated=angle==='eyes';
-  const look=seated ? reaches[mode].clone().add(root.position) : new T.Vector3(0,.69,0);
-  const pos=seated ? W(...eyes[mode]) : new T.Vector3(...(small()?[4.8,4.65,6.25]:[4.0,3.55,4.85]));
+  const seated=angle==='eyes', fit=angle==='fit';
+  const look=fit ? W(4.28,10.28,.55) : seated ? reaches[mode].clone().add(root.position) : new T.Vector3(0,.69,0);
+  const pos=fit ? W(3.15,9.98,2.84) : seated ? W(...eyes[mode]) : new T.Vector3(...(small()?[4.8,4.65,6.25]:[4.0,3.55,4.85]));
   controls.enabled=!seated;
-  by('caption').textContent=seated?'Screen from your seat · Select Room view to orbit':'Drag to orbit · Scroll or pinch to zoom';
+  camera.fov=seated ? (small()?65:50) : 38; camera.updateProjectionMatrix();
+  door.visible=arc.visible=fit;door.rotation.y=fit?1.18:0;
+  by('caption').textContent=fit?'Built-in robe · Orange arc shows full modelled swing':seated?'Screen from your seat · Select Room view to orbit':'Drag to orbit · Scroll or pinch to zoom';
   if(hard||reduced){camera.position.copy(pos);controls.target.copy(look);camera.lookAt(look);if(!seated)controls.update();cameraTransition=null;}
   else cameraTransition={time:performance.now(),start:camera.position.clone(),end:pos,look:controls.target.clone(),target:look};
 }
@@ -156,9 +173,13 @@ function setMode(value){
   by('reach').textContent=Math.round(reaches[mode].distanceTo(base)*100)+' cm in '+(mode==='desk'?'desk':'couch')+' position';
   if(angle==='eyes')view();
 }
-for(const id of ['desk','couch'])by(id).addEventListener('click',()=>setMode(id));
-for(const id of ['room','eyes'])by(id).addEventListener('click',()=>{
-  angle=id;for(const x of ['room','eyes'])by(x).setAttribute('aria-pressed',String(x===id));view();
+for(const id of ['desk','couch'])by(id).addEventListener('click',()=>{if(angle==='fit')by('room').click();setMode(id);});
+for(const id of ['room','eyes','fit'])by(id).addEventListener('click',()=>{
+  angle=angle==='fit'&&id==='fit'?'room':id;
+  for(const x of ['room','eyes','fit'])by(x).setAttribute('aria-pressed',String(x===angle));
+  view();
+  if(angle==='fit') by('modeText').textContent='The built-in robe sits at the window-run end, not next to the short return. Confirm the actual leaf and handle before cutting.';
+  else setMode(mode);
 });
 const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
 new ResizeObserver(resize).observe(stage);

@@ -9,13 +9,18 @@ import { buildHouse, applyReno, FRIDGE_SPOTS, L, setPlantModels } from './genera
 
 // the plant models start downloading straight away, alongside the spec (see loadPlants below)
 const plantsReady = loadPlants();
-const baseSpec = await (await fetch('./spec.json')).json();
+const baseSpec = await (await fetch('./spec.json?v=study-v6')).json();
 // Reno settings (metres), remembered per browser
 const RENO_KEY = 'fern-reno-v3';
 const RENO_DEFAULT = { curtains: true, listingCurtains: true, listingBlockout: true, shutters: true, kitchenV: 5, defaultsV: 3, loungeV: 3, roofRaise: 0.85, floorBuildup: 0.38, skylight: true, openingRaise: true, fridge: 'runEndPantry', island: false, hallDoorway: 'arch', kitchenDoor: 'none', laundry: 'bathCornerLow', laundryV: 1, kitchenTall: true, kitchenStyle: 'walnut', noPantry: true, frontBed: 'queen', bedside: true, room2: 'desk', tvUnit: 'white', loungeStyle: 'walnut', coffeeTable: 'matched', sideboard: 'walnut', sideboardV: 2, diningTable: 'matched', furnitureV: 1, whiteWoodwork: true, creamExterior: true, bayHood: false, porchScreen: false, sidePavers: false, glassWall: true, hallV: 4, bedLights: 'pendant', bedLightsV: 3, pendant: 'augustOval', hallLights: 'art', hallPendant: 'pebble', hallAmalfi: true, hallDl: 'small', klLights: 'designed', art: 'v2', artV: 2, artBack: 'dancer', artHall: 'thierry', artExt: 'brooke', decor: 'styled', decorV: 1, yard: 'deck', yardV: 1 , loungeFence: 'screen', loungeFenceV: 1, baySeat: 'on', frontBath: 'current', moodPendants: false, moodPendant: '' };
 let reno = { ...RENO_DEFAULT };
 let savedReno = null;
 try { savedReno = JSON.parse(localStorage.getItem(RENO_KEY)); Object.assign(reno, savedReno || {}); } catch {}
+// Move a previously selected v5 forward; preserve other intentional room choices.
+if (reno.room2 === 'desk:v5' && !savedReno?.officeV6) {
+  reno.room2 = 'desk:v6'; reno.officeV6 = true;
+  try { localStorage.setItem(RENO_KEY, JSON.stringify(reno)); } catch {}
+}
 // kitchen defaults changed (no door, original window; double fridge at the hall end of the bench; cupboards to
 // the ceiling with the round table, no island): move saved kitchens over once
 if (savedReno && (savedReno.kitchenV || 0) < 5) {

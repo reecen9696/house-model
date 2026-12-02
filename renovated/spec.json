@@ -435,7 +435,7 @@
   },
   "study_designs": {
    "_note": "Saved designs for the bedroom 2 study (client 2026-11-18). Each item is a complete layout for src/study-desk.js; a saved item is not edited again, a change becomes a new item. Renovated viewer: Reno > Bedroom > Bedroom 2 lists them. Current-house viewer shows 'active', or ?study=<id> on the URL",
-   "active": "v5",
+   "active": "v6",
    "items": {
     "v1": {
      "label": "L-desk v1: freestanding, drawers by the chaise",
@@ -727,6 +727,83 @@
       ],
       [
        3.955,
+       10.1
+      ],
+      [
+       3.55,
+       8.1
+      ]
+     ],
+     "front_angle": true,
+     "monitors": {
+      "x": 3.45,
+      "face_y": 0.2,
+      "centre_z": 1.01
+     },
+     "cable_trays": [
+      [
+       2.95,
+       3.65
+      ],
+      [
+       3.65,
+       4.35
+      ]
+     ],
+     "chair": {
+      "x": 3.45,
+      "y": 9.05,
+      "face": "north"
+     },
+     "painting": {
+      "file": "sarah-brooke-blue",
+      "w": 1.2,
+      "h": 1.5,
+      "x": 3.45,
+      "zc": 1.72
+     },
+     "depth_north": 0.635,
+     "curtains": true,
+     "chair_mat": {
+      "x0": 2.85,
+      "x1": 4.05,
+      "y0": 8.66,
+      "y1": 9.66
+     }
+    },
+    "v6": {
+     "label": "L-desk v6: snug curtain fit",
+     "saved": "2026-12-03",
+     "_note": "Office fit and monitor preview. Desk back edge x 4.39 m; approximate closest curtain fold x 4.41 m at desk height. Use the actual fabric position to set the gap. The two boards are 210 × 50 cm and 157 × 63.5 cm as modelled. Check the real robe leaf and handle through their full swing before any final cut. The short board is the north return beside the chaise, not the run extending toward the south robe.",
+     "wall_x": 4.39,
+     "y0": 8.05,
+     "length": 2.1,
+     "depth": 0.5,
+     "north": {
+      "x_end": 2.32,
+      "drawers_x1": 3.03,
+      "drawers_inset": 0.04
+     },
+     "chaise": {
+      "x0": 1.43,
+      "y0": 8.07,
+      "back": "north"
+     },
+     "legs": [
+      [
+       4.34,
+       8.1
+      ],
+      [
+       4.34,
+       9.1
+      ],
+      [
+       4.34,
+       10.1
+      ],
+      [
+       3.975,
        10.1
       ],
       [
